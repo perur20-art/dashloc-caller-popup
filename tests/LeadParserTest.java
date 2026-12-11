@@ -93,11 +93,13 @@ public class LeadParserTest {
         check(LeadParser.isFresh(justNow, 12 * 60 + 52, 12 * 60 + 51), "lead logged a minute after the call started");
         Lead old = new Lead("9000000002", "Today, 12:48 PM", 12 * 60 + 48, 0);
         check(!LeadParser.isFresh(old, now, callStart), "3 minutes before the call is stale");
+        Lead twoBefore = new Lead("9000000006", "Today, 12:49 PM", 12 * 60 + 49, 0);
+        check(LeadParser.isFresh(twoBefore, now, callStart), "2 minutes before the call is fresh (IVR logs early)");
         // midnight wrap: call at 00:00, lead at 11:59 PM today (i.e. a day ago) must be stale-ish only if outside window
         Lead midnight = new Lead("9000000003", "Today, 12:00 AM", 0, 0);
         check(LeadParser.isFresh(midnight, 0, 0), "midnight call, midnight lead");
         Lead late = new Lead("9000000004", "Today, 11:59 PM", 23 * 60 + 59, 0);
-        check(LeadParser.isFresh(late, 0, 0), "lead one minute before midnight, call at midnight (within 1 min)");
+        check(LeadParser.isFresh(late, 0, 0), "lead one minute before midnight, call at midnight (within 2 min)");
         Lead earlier = new Lead("9000000005", "Today, 11:30 PM", 23 * 60 + 30, 0);
         check(!LeadParser.isFresh(earlier, 0, 0), "lead 30 min before midnight is stale");
 

@@ -47,13 +47,14 @@ public class DashlocReaderService extends AccessibilityService {
     private long startedAt = 0;
     private int callStartMinute = 0;
     private int inAppTicks = 0;
+    private String lastSeen = "nothing";
 
     private final Runnable ticker = new Runnable() {
         @Override
         public void run() {
             if (!active) return;
             if (System.currentTimeMillis() - startedAt > TIMEOUT_MS) {
-                fail("Could not read the number. Open Dashloc > Leads.");
+                fail("New call not found in Dashloc yet. Newest lead there: " + lastSeen + ".");
                 return;
             }
             try {
@@ -160,6 +161,9 @@ public class DashlocReaderService extends AccessibilityService {
         List<LeadParser.TextItem> items = new ArrayList<>();
         collect(root, items, 0);
         List<LeadParser.Lead> leads = LeadParser.parse(items);
+        if (!leads.isEmpty()) {
+            lastSeen = DebugLog.mask(leads.get(0).number) + " at " + leads.get(0).timeText;
+        }
         DebugLog.add(this, "reading Dashloc: " + items.size() + " texts, " + leads.size() + " leads"
                 + (leads.isEmpty() ? "" : ", top " + DebugLog.mask(leads.get(0).number)
                 + " " + leads.get(0).timeText));
@@ -202,6 +206,7 @@ public class DashlocReaderService extends AccessibilityService {
         DebugLog.add(this, "FOUND customer " + DebugLog.mask(lead.number) + ", showing popup");
         if (!testMode) prefs.setLastHandledKey(lead.key());
         String name = ContactLookup.find(this, lead.number);
+        DebugLog.add(this, "contact match: " + (name != null ? "found" : "none"));
         popup.showResult(lead.number, name);
         if (prefs.isGoBack()) {
             handler.postDelayed(new Runnable() {
@@ -270,17 +275,18 @@ public class DashlocReaderService extends AccessibilityService {
         int y2;
         if (r != null) {
             x = r.centerX();
-            y1 = r.top + Math.round(r.height() * 0.15f);
-            y2 = r.top + Math.round(r.height() * 0.75f);
+            // start well below the popup (it covers the top of the list), end near the bottom
+            y1 = r.top + Math.round(r.height() * 0.45f);
+            y2 = r.top + Math.round(r.height() * 0.90f);
         } else {
             x = dm.widthPixels / 2;
-            y1 = Math.round(dm.heightPixels * 0.35f);
-            y2 = Math.round(dm.heightPixels * 0.75f);
+            y1 = Math.round(dm.heightPixels * 0.45f);
+            y2 = Math.round(dm.heightPixels * 0.85f);
         }
         Path path = new Path();
         path.moveTo(x, y1);
         path.lineTo(x, y2);
-        GestureDescription.StrokeDescription stroke = new GestureDescription.StrokeDescription(path, 0, 450);
+        GestureDescription.StrokeDescription stroke = new GestureDescription.StrokeDescription(path, 0, 500);
         dispatchGesture(new GestureDescription.Builder().addStroke(stroke).build(), null, null);
     }
 }

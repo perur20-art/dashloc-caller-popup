@@ -145,12 +145,12 @@ public final class LeadParser {
     }
 
     /**
-     * A lead is "fresh" if it is from today and was logged no earlier than one minute
+     * A lead is "fresh" if it is from today and was logged no earlier than two minutes
      * before the call started (and not later than 2 minutes after "now").
      */
     public static boolean isFresh(Lead lead, int nowMinute, int callStartMinute) {
         if (lead == null || lead.minuteOfDay == null) return false;
-        int from = callStartMinute - 1;
+        int from = callStartMinute - 2;
         int leadOffset = mod(lead.minuteOfDay - from);
         int nowOffset = mod(nowMinute + 2 - from);
         return leadOffset <= nowOffset;
