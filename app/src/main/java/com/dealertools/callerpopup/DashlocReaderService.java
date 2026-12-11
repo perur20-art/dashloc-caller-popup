@@ -102,6 +102,7 @@ public class DashlocReaderService extends AccessibilityService {
             @Override
             public void run() {
                 handler.removeCallbacks(ticker);
+                DebugLog.add(DashlocReaderService.this, "lookup started (test=" + test + ")");
                 active = true;
                 testMode = test;
                 clickedTab = false;
@@ -131,6 +132,7 @@ public class DashlocReaderService extends AccessibilityService {
         }
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
+            DebugLog.add(this, "opening Dashloc (" + pkg + ")");
             startActivity(i);
             return true;
         } catch (Exception e) {
@@ -145,6 +147,8 @@ public class DashlocReaderService extends AccessibilityService {
         AccessibilityNodeInfo root = getRootInActiveWindow();
         if (root == null || root.getPackageName() == null || !pkg.contentEquals(root.getPackageName())) {
             // Dashloc is not on screen (yet). Try opening it once more after 6 seconds.
+            DebugLog.add(this, "waiting, app on screen: "
+                    + (root == null || root.getPackageName() == null ? "none" : root.getPackageName()));
             if (!relaunched && System.currentTimeMillis() - startedAt > 6000) {
                 relaunched = true;
                 launchDashloc();
@@ -156,6 +160,9 @@ public class DashlocReaderService extends AccessibilityService {
         List<LeadParser.TextItem> items = new ArrayList<>();
         collect(root, items, 0);
         List<LeadParser.Lead> leads = LeadParser.parse(items);
+        DebugLog.add(this, "reading Dashloc: " + items.size() + " texts, " + leads.size() + " leads"
+                + (leads.isEmpty() ? "" : ", top " + DebugLog.mask(leads.get(0).number)
+                + " " + leads.get(0).timeText));
 
         if (leads.isEmpty()) {
             // Maybe we are on another screen: open the Call Leads tab once, then keep refreshing.
@@ -192,6 +199,7 @@ public class DashlocReaderService extends AccessibilityService {
     private void deliver(LeadParser.Lead lead) {
         active = false;
         handler.removeCallbacks(ticker);
+        DebugLog.add(this, "FOUND customer " + DebugLog.mask(lead.number) + ", showing popup");
         if (!testMode) prefs.setLastHandledKey(lead.key());
         String name = ContactLookup.find(this, lead.number);
         popup.showResult(lead.number, name);
@@ -206,6 +214,7 @@ public class DashlocReaderService extends AccessibilityService {
     }
 
     private void fail(String message) {
+        DebugLog.add(this, "STOP: " + message);
         active = false;
         handler.removeCallbacks(ticker);
         popup.showError(message);

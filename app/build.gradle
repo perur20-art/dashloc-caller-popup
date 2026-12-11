@@ -10,8 +10,18 @@ android {
         applicationId "com.dealertools.callerpopup"
         minSdk 26
         targetSdk 34
-        versionCode 1
-        versionName "1.0"
+        versionCode 2
+        versionName "1.1"
+    }
+
+    // A fixed key so a new version installs over the old one without uninstalling.
+    signingConfigs {
+        debug {
+            storeFile file('dashloc-debug.keystore')
+            storePassword 'android'
+            keyAlias 'dashloc'
+            keyPassword 'android'
+        }
     }
 
     buildTypes {

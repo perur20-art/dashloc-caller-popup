@@ -31,6 +31,7 @@ import java.util.Locale;
 public class MainActivity extends Activity {
     private Prefs prefs;
     private TextView statusView;
+    private TextView logView;
     private TextView appView;
     private EditText ivrInput;
     private EditText keywordInput;
@@ -73,6 +74,13 @@ public class MainActivity extends Activity {
 
         statusView = label("", 14, false);
         col.addView(statusView);
+
+        logView = new TextView(this);
+        logView.setTextSize(11);
+        logView.setTypeface(android.graphics.Typeface.MONOSPACE);
+        logView.setTextIsSelectable(true);
+        logView.setPadding(0, dp(4), 0, dp(8));
+        col.addView(logView);
 
         col.addView(button("1. Allow phone, call log and contacts", new View.OnClickListener() {
             @Override
@@ -164,6 +172,14 @@ public class MainActivity extends Activity {
             }
         }));
 
+        col.addView(button("Clear activity log", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                DebugLog.clear(MainActivity.this);
+                refreshStatus();
+            }
+        }));
+
         col.addView(label("Works while the phone is unlocked. Keep the app's battery setting on "
                 + "'Unrestricted' so Android does not stop it. This app has no internet permission: "
                 + "nothing leaves the phone.", 12, false));
@@ -210,6 +226,7 @@ public class MainActivity extends Activity {
                 + tick(!prefs.getIvrNumbers().isEmpty() || !prefs.getNameKeyword().isEmpty(),
                 "IVR number or contact word set");
         statusView.setText(s);
+        logView.setText("Recent activity:\n" + DebugLog.tail(this, 14));
         String pkg = prefs.getDashlocPackage();
         appView.setText(pkg.isEmpty() ? "No app chosen yet" : "Chosen: " + appName(pkg) + "  (" + pkg + ")");
     }

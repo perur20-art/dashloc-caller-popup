@@ -19,21 +19,26 @@ public class CallReceiver extends BroadcastReceiver {
     public void onReceive(Context ctx, Intent intent) {
         if (!TelephonyManager.ACTION_PHONE_STATE_CHANGED.equals(intent.getAction())) return;
         String state = intent.getStringExtra(TelephonyManager.EXTRA_STATE);
+        String number = intent.getStringExtra(TelephonyManager.EXTRA_INCOMING_NUMBER);
+        DebugLog.add(ctx, "phone " + state + ", number " + DebugLog.mask(number));
+
         if (!TelephonyManager.EXTRA_STATE_RINGING.equals(state)) return;
 
         // Android sends this broadcast twice; one copy has no number.
-        String number = intent.getStringExtra(TelephonyManager.EXTRA_INCOMING_NUMBER);
         if (number == null || number.isEmpty()) return;
 
         Prefs prefs = new Prefs(ctx);
         boolean isIvr = PhoneNumbers.matchesAny(number, prefs.getIvrNumbers());
+        String how = isIvr ? "number list" : "";
         if (!isIvr) {
             String kw = prefs.getNameKeyword();
             if (kw != null && !kw.isEmpty()) {
                 String name = ContactLookup.find(ctx, number);
                 isIvr = name != null && name.toLowerCase(Locale.ROOT).contains(kw.toLowerCase(Locale.ROOT));
+                if (isIvr) how = "contact name";
             }
         }
+        DebugLog.add(ctx, isIvr ? "IVR call matched by " + how : "not an IVR call, ignored");
         if (!isIvr) return;
 
         long now = System.currentTimeMillis();
@@ -42,9 +47,11 @@ public class CallReceiver extends BroadcastReceiver {
 
         DashlocReaderService svc = DashlocReaderService.getInstance();
         if (svc == null) {
+            DebugLog.add(ctx, "STOP: accessibility service is not running");
             Toast.makeText(ctx, "Caller Popup: turn on the accessibility service", Toast.LENGTH_LONG).show();
             return;
         }
+        DebugLog.add(ctx, "starting lookup");
         svc.startLookup(false);
     }
 }
