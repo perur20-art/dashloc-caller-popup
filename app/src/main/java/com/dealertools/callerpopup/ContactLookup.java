@@ -1,0 +1,41 @@
+package com.dealertools.callerpopup;
+
+import android.Manifest;
+import android.content.Context;
+import android.content.pm.PackageManager;
+import android.database.Cursor;
+import android.net.Uri;
+import android.provider.ContactsContract;
+
+/** Finds the saved contact name for a phone number. */
+final class ContactLookup {
+    private ContactLookup() {}
+
+    /** Returns the saved contact name, or null if the number is not in contacts. */
+    static String find(Context ctx, String number) {
+        if (number == null || number.isEmpty()) return null;
+        if (ctx.checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+            return null;
+        }
+        String ten = PhoneNumbers.last10(number);
+        String[] variants = new String[]{number, ten, "+91" + ten, "0" + ten};
+        for (String v : variants) {
+            if (v == null || v.length() < 5) continue;
+            Cursor c = null;
+            try {
+                Uri uri = Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(v));
+                c = ctx.getContentResolver().query(uri,
+                        new String[]{ContactsContract.PhoneLookup.DISPLAY_NAME}, null, null, null);
+                if (c != null && c.moveToFirst()) {
+                    String name = c.getString(0);
+                    if (name != null && !name.isEmpty()) return name;
+                }
+            } catch (Exception ignored) {
+                // try the next variant
+            } finally {
+                if (c != null) c.close();
+            }
+        }
+        return null;
+    }
+}

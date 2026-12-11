@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Dashloc Caller Popup</string>
+    <string name="service_label">Dashloc Caller Popup</string>
+    <string name="service_description">When a Dashloc IVR call rings, opens the Dashloc app, reads the newest customer number from the Call Leads screen and shows it in a popup. It reads only the Dashloc app, only during a call, and sends nothing anywhere.</string>
+</resources>
